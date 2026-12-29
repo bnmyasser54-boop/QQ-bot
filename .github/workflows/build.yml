@@ -107,7 +107,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Wacisland-windows-x64-${{ github.run_number }}
-          path: Wacisland-windows-x64.zip
+          path: package/
           if-no-files-found: error
 
       - name: Publish GitHub Release (tags only)
