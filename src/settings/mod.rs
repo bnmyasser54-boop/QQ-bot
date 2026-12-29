@@ -1306,6 +1306,9 @@ pub enum ResetField {
     CalendarWidgetEnabled,
     ClockWidgetEnabled,
     ClockStyle,
+    ClockExpandedWidth,
+    ClockExpandedHeight,
+    ClockCapsuleIcon,
     ClockAlarmSound,
     ClockAlarmRingtone,
     ClockAlarmCustomAudio,
@@ -1564,6 +1567,9 @@ impl ResetField {
                         && cfg.clock_expand_mode != def.clock_expand_mode)
             }
             Self::ClockStyle => cfg.clock_style != def.clock_style,
+            Self::ClockExpandedWidth => (cfg.clock_expanded_width - def.clock_expanded_width).abs() > 0.1,
+            Self::ClockExpandedHeight => (cfg.clock_expanded_height - def.clock_expanded_height).abs() > 0.1,
+            Self::ClockCapsuleIcon => cfg.clock_show_capsule_icon != def.clock_show_capsule_icon,
             Self::ClockAlarmSound => cfg.clock_alarm_sound != def.clock_alarm_sound,
             Self::ClockAlarmRingtone => cfg.clock_alarm_ringtone != def.clock_alarm_ringtone,
             Self::ClockAlarmCustomAudio => !cfg.clock_alarm_custom_path.is_empty(),
@@ -1832,6 +1838,9 @@ impl ResetField {
                 }
             }
             Self::ClockStyle => cfg.clock_style = def.clock_style,
+            Self::ClockExpandedWidth => cfg.clock_expanded_width = def.clock_expanded_width,
+            Self::ClockExpandedHeight => cfg.clock_expanded_height = def.clock_expanded_height,
+            Self::ClockCapsuleIcon => cfg.clock_show_capsule_icon = def.clock_show_capsule_icon,
             Self::ClockAlarmSound => {
                 cfg.clock_alarm_sound = def.clock_alarm_sound;
                 if !cfg.clock_alarm_sound {
@@ -1977,6 +1986,9 @@ pub enum ControlId {
     SelectBatteryStyle(BatteryWidgetStyle),
     ToggleCalendarWidget,
     ToggleClockWidget,
+    ToggleClockCapsuleIcon,
+    SliderClockExpandedWidth,
+    SliderClockExpandedHeight,
     ToggleClockAlarmSound,
     BtnClockAlarmPreview,
     BtnClockAlarmPickFile,
@@ -3340,6 +3352,8 @@ impl SettingsWindow {
             | ControlId::SliderSearchAnimSpeed
             | ControlId::SliderSearchCardWidth
             | ControlId::SliderSearchCardHeight
+            | ControlId::SliderClockExpandedWidth
+            | ControlId::SliderClockExpandedHeight
             | ControlId::SliderClockAlarmVolume => {
                 self.dragging_slider = Some(hit);
                 unsafe {
@@ -3705,6 +3719,14 @@ impl SettingsWindow {
                     crate::alarm_audio::stop_alarm_sound();
                 }
                 logger::info("SETTINGS", &format!("Clock widget -> {}", next));
+                SettingsAction::ConfigChanged
+            }
+            ControlId::ToggleClockCapsuleIcon => {
+                cfg.clock_show_capsule_icon = !cfg.clock_show_capsule_icon;
+                logger::info(
+                    "SETTINGS",
+                    &format!("Clock capsule icon -> {}", cfg.clock_show_capsule_icon),
+                );
                 SettingsAction::ConfigChanged
             }
             ControlId::ToggleClockAlarmSound => {
@@ -9264,10 +9286,11 @@ impl SettingsWindow {
             row_h * if cfg.clock_alarm_sound { 4.0 } else { 1.0 },
             row_h + 74.0 + visible_cities.max(1) as f32 * 30.0,
         );
+        let layout_card_h = row_h * 3.0;
         let total_bottom = if cfg.clock_widget_enabled {
             self.clock_city_max_scroll = total_matched.saturating_sub(visible_cities);
             self.clock_city_scroll = self.clock_city_scroll.min(self.clock_city_max_scroll);
-            52.0 + row_h + 10.0 + row_h + 10.0 + sound_h + 10.0 + city_card_h + 10.0 + row_h * 4.0 + 10.0 + 48.0
+            52.0 + row_h + 10.0 + row_h + 10.0 + layout_card_h + 10.0 + sound_h + 10.0 + city_card_h + 10.0 + row_h * 4.0 + 10.0 + 48.0
         } else {
             self.clock_city_max_scroll = 0;
             self.clock_city_scroll = 0;
@@ -9308,6 +9331,36 @@ impl SettingsWindow {
         draw_card(&self.dc, style_card, theme);
         self.draw_dropdown_row(style_card, IconKind::Style, "灵动岛显示样式", "选择收起时在灵动岛上展示的时钟样式", DropdownKind::ClockStyle, cfg.clock_style.label_zh(), Some(ResetField::ClockStyle), clip_range, cfg, theme);
         y += row_h + 10.0;
+
+        // Common host settings supplied by the Rust widget crate contract.
+        let layout_card = Rect { x: cx, y, w: cw, h: layout_card_h };
+        draw_card(&self.dc, layout_card, theme);
+
+        let width_row = Rect { x: cx, y, w: cw, h: row_h };
+        draw_setting_row_header(&self.dc, &mut self.svg, width_row, IconKind::PanelWidth, "展开面板宽度", "调整时钟展开页面的宽度", theme, &self.fmt_row_title, &self.fmt_row_sub, 232.0);
+        let width_slider = Rect { x: width_row.x + width_row.w - 226.0, y: width_row.y + 11.0, w: 128.0, h: 24.0 };
+        push_zone(&mut self.zones, ControlId::SliderClockExpandedWidth, width_slider);
+        let width_ratio = (cfg.clock_expanded_width - crate::config::CLOCK_EXPANDED_WIDTH_MIN)
+            / (crate::config::CLOCK_EXPANDED_WIDTH_MAX - crate::config::CLOCK_EXPANDED_WIDTH_MIN);
+        draw_slider(&self.dc, width_slider, width_ratio, &format!("{:.0} px", cfg.clock_expanded_width), self.hovered == Some(ControlId::SliderClockExpandedWidth), self.dragging_slider == Some(ControlId::SliderClockExpandedWidth), theme, &self.fmt_badge);
+        self.push_reset_btn_clipped(width_row, ResetField::ClockExpandedWidth, cfg, theme, clip_top);
+
+        let height_row = Rect { x: cx, y: y + row_h, w: cw, h: row_h };
+        draw_setting_row_header(&self.dc, &mut self.svg, height_row, IconKind::Layout, "展开面板高度", "调整时钟展开页面的高度", theme, &self.fmt_row_title, &self.fmt_row_sub, 232.0);
+        let height_slider = Rect { x: height_row.x + height_row.w - 226.0, y: height_row.y + 11.0, w: 128.0, h: 24.0 };
+        push_zone(&mut self.zones, ControlId::SliderClockExpandedHeight, height_slider);
+        let height_ratio = (cfg.clock_expanded_height - crate::config::CLOCK_EXPANDED_HEIGHT_MIN)
+            / (crate::config::CLOCK_EXPANDED_HEIGHT_MAX - crate::config::CLOCK_EXPANDED_HEIGHT_MIN);
+        draw_slider(&self.dc, height_slider, height_ratio, &format!("{:.0} px", cfg.clock_expanded_height), self.hovered == Some(ControlId::SliderClockExpandedHeight), self.dragging_slider == Some(ControlId::SliderClockExpandedHeight), theme, &self.fmt_badge);
+        self.push_reset_btn_clipped(height_row, ResetField::ClockExpandedHeight, cfg, theme, clip_top);
+
+        let icon_row = Rect { x: cx, y: y + row_h * 2.0, w: cw, h: row_h };
+        draw_setting_row_header(&self.dc, &mut self.svg, icon_row, IconKind::Delay, "显示图标", "在灵动岛收起时显示时钟状态图标", theme, &self.fmt_row_title, &self.fmt_row_sub, 88.0);
+        let icon_toggle = Rect { x: icon_row.x + icon_row.w - 78.0, y: icon_row.y + (row_h - 20.0) * 0.5, w: 38.0, h: 20.0 };
+        push_zone(&mut self.zones, ControlId::ToggleClockCapsuleIcon, icon_toggle);
+        draw_toggle(&self.dc, icon_toggle, cfg.clock_show_capsule_icon, self.hovered == Some(ControlId::ToggleClockCapsuleIcon), theme);
+        self.push_reset_btn_clipped(icon_row, ResetField::ClockCapsuleIcon, cfg, theme, clip_top);
+        y += layout_card_h + 10.0;
 
         // 闹钟铃声与音量分组卡片
         let sound_card = Rect { x: cx, y, w: cw, h: sound_h };
@@ -12081,6 +12134,22 @@ fn apply_slider_ratio(id: ControlId, ratio: f32, cfg: &mut AppConfig) -> bool {
             let v = (280.0 + r * 80.0).round();
             if (cfg.expanded_width - v).abs() > 0.1 {
                 cfg.expanded_width = v;
+                return true;
+            }
+        }
+        ControlId::SliderClockExpandedWidth => {
+            let span = crate::config::CLOCK_EXPANDED_WIDTH_MAX - crate::config::CLOCK_EXPANDED_WIDTH_MIN;
+            let v = (crate::config::CLOCK_EXPANDED_WIDTH_MIN + r * span).round();
+            if (cfg.clock_expanded_width - v).abs() > 0.1 {
+                cfg.clock_expanded_width = v;
+                return true;
+            }
+        }
+        ControlId::SliderClockExpandedHeight => {
+            let span = crate::config::CLOCK_EXPANDED_HEIGHT_MAX - crate::config::CLOCK_EXPANDED_HEIGHT_MIN;
+            let v = (crate::config::CLOCK_EXPANDED_HEIGHT_MIN + r * span).round();
+            if (cfg.clock_expanded_height - v).abs() > 0.1 {
+                cfg.clock_expanded_height = v;
                 return true;
             }
         }

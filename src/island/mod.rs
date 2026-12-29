@@ -4922,14 +4922,22 @@ impl IslandWindow {
         } else if self.expanded_target
             == crate::widgets::ExpandedTarget::Widget(crate::widgets::WidgetKind::Clipboard)
             || self.expanded_target
-                == crate::widgets::ExpandedTarget::Widget(crate::widgets::WidgetKind::Clock)
-            || self.expanded_target
                 == crate::widgets::ExpandedTarget::Widget(crate::widgets::WidgetKind::AiQuota)
             || self.expanded_target
                 == crate::widgets::ExpandedTarget::Widget(crate::widgets::WidgetKind::FileRelay)
         {
             let cw = (cfg.expanded_width * 1.18).clamp(360.0, (mon_w_dip - 32.0).max(360.0));
             (cw, 174.0, 28.0)
+        } else if self.expanded_target
+            == crate::widgets::ExpandedTarget::Widget(crate::widgets::WidgetKind::Clock)
+        {
+            let cw = cfg
+                .clock_expanded_width
+                .clamp(crate::config::CLOCK_EXPANDED_WIDTH_MIN, (mon_w_dip - 32.0).max(crate::config::CLOCK_EXPANDED_WIDTH_MIN));
+            let ch = cfg
+                .clock_expanded_height
+                .clamp(crate::config::CLOCK_EXPANDED_HEIGHT_MIN, crate::config::CLOCK_EXPANDED_HEIGHT_MAX);
+            (cw, ch, 28.0)
         } else if self.expanded_target
             == crate::widgets::ExpandedTarget::Widget(crate::widgets::WidgetKind::Prayer)
         {

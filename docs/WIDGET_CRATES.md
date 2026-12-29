@@ -130,12 +130,21 @@ Requirements:
 
 The original WacIsland application and all `arena/v3` changes remain intact at the repository root. The new crate runtime is additive and can be adopted widget-by-widget without a risky big-bang rewrite.
 
-Recommended first migrations:
+### Clock: first native host integration
 
-1. Clock
-2. System / Resources
-3. Network
-4. Disk
-5. Prayer
+`Wacisland.exe` now depends on `wacisland-widget-clock` and reads the Clock layout defaults and capsule-icon default from the crate. The Clock settings page exposes:
+
+- expanded page width;
+- expanded page height;
+- show/hide capsule icon.
+
+The values are stored in the normal application configuration and the expanded window uses the selected width and height. The existing Direct2D Clock renderer is still used, so this migration does not rewrite the Clock UI or lose any `arena/v3` behavior.
+
+Recommended next migrations:
+
+1. System / Resources
+2. Network
+3. Disk
+4. Prayer
 
 The legacy integration guide in `ADDING_A_WIDGET.md` remains available for widgets that have not moved to the new runtime yet.

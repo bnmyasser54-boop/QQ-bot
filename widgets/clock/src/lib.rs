@@ -3,6 +3,14 @@ use wacisland_widget_sdk::{
     RenderNode, SettingField, Widget, WidgetCapabilities, WidgetManifest,
 };
 
+pub const EXPANDED_WIDTH_DEFAULT: f32 = 360.0;
+pub const EXPANDED_WIDTH_MIN: f32 = 280.0;
+pub const EXPANDED_WIDTH_MAX: f32 = 760.0;
+pub const EXPANDED_HEIGHT_DEFAULT: f32 = 190.0;
+pub const EXPANDED_HEIGHT_MIN: f32 = 140.0;
+pub const EXPANDED_HEIGHT_MAX: f32 = 420.0;
+pub const CAPSULE_ICON_DEFAULT_VISIBLE: bool = true;
+
 pub struct ClockWidget;
 
 impl ClockWidget {
@@ -26,20 +34,20 @@ impl Widget for ClockWidget {
             description: "Local time and date.".into(),
             capabilities: WidgetCapabilities {
                 capsule_icon: CapsuleIconSupport::Optional {
-                    default_visible: true,
+                    default_visible: CAPSULE_ICON_DEFAULT_VISIBLE,
                 },
                 expandable: true,
             },
             layout: LayoutConstraints {
                 width: DimensionConstraint {
-                    default: 320.0,
-                    min: 240.0,
-                    max: 700.0,
+                    default: EXPANDED_WIDTH_DEFAULT,
+                    min: EXPANDED_WIDTH_MIN,
+                    max: EXPANDED_WIDTH_MAX,
                 },
                 height: DimensionConstraint {
-                    default: 142.0,
-                    min: 100.0,
-                    max: 320.0,
+                    default: EXPANDED_HEIGHT_DEFAULT,
+                    min: EXPANDED_HEIGHT_MIN,
+                    max: EXPANDED_HEIGHT_MAX,
                 },
             },
         }
@@ -128,6 +136,8 @@ mod tests {
     fn clock_manifest_exposes_optional_capsule_icon() {
         let manifest = ClockWidget.manifest();
         assert_eq!(manifest.id.as_str(), "clock");
+        assert_eq!(manifest.layout.width.default, EXPANDED_WIDTH_DEFAULT);
+        assert_eq!(manifest.layout.height.default, EXPANDED_HEIGHT_DEFAULT);
         assert!(matches!(
             manifest.capabilities.capsule_icon,
             CapsuleIconSupport::Optional { .. }
@@ -138,13 +148,14 @@ mod tests {
     fn clock_renders_compact_and_expanded() {
         let settings = NoSettings;
         let now = chrono::Local::now();
+        let manifest = ClockWidget.manifest();
         let ctx = RenderContext {
             now,
             mode: RenderMode::Compact,
             theme: ThemeTokens::default(),
             layout: WidgetLayout {
-                expanded_width: 320.0,
-                expanded_height: 142.0,
+                expanded_width: manifest.layout.width.default,
+                expanded_height: manifest.layout.height.default,
                 show_capsule_icon: true,
             },
             settings: &settings,

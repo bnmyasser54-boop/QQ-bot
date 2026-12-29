@@ -562,6 +562,12 @@ pub struct AppConfig {
     #[serde(deserialize_with = "deserialize_widget_expand_mode")]
     pub clock_expand_mode: WidgetExpandMode,
     pub clock_style: ClockWidgetStyle,
+    #[serde(default = "default_clock_expanded_width")]
+    pub clock_expanded_width: f32,
+    #[serde(default = "default_clock_expanded_height")]
+    pub clock_expanded_height: f32,
+    #[serde(default = "default_clock_show_capsule_icon")]
+    pub clock_show_capsule_icon: bool,
     #[serde(default = "default_world_cities")]
     pub clock_world_cities: Vec<String>,
     #[serde(default)]
@@ -704,6 +710,23 @@ fn default_prayer_expanded_width() -> f32 {
 
 fn default_prayer_expanded_height() -> f32 {
     142.0
+}
+
+pub const CLOCK_EXPANDED_WIDTH_MIN: f32 = wacisland_widget_clock::EXPANDED_WIDTH_MIN;
+pub const CLOCK_EXPANDED_WIDTH_MAX: f32 = wacisland_widget_clock::EXPANDED_WIDTH_MAX;
+pub const CLOCK_EXPANDED_HEIGHT_MIN: f32 = wacisland_widget_clock::EXPANDED_HEIGHT_MIN;
+pub const CLOCK_EXPANDED_HEIGHT_MAX: f32 = wacisland_widget_clock::EXPANDED_HEIGHT_MAX;
+
+fn default_clock_expanded_width() -> f32 {
+    wacisland_widget_clock::EXPANDED_WIDTH_DEFAULT
+}
+
+fn default_clock_expanded_height() -> f32 {
+    wacisland_widget_clock::EXPANDED_HEIGHT_DEFAULT
+}
+
+fn default_clock_show_capsule_icon() -> bool {
+    wacisland_widget_clock::CAPSULE_ICON_DEFAULT_VISIBLE
 }
 
 pub const MEDIA_EXPANDED_WIDTH_MIN: f32 = 240.0;
@@ -864,6 +887,9 @@ impl Default for AppConfig {
             clock_widget_enabled: false,
             clock_expand_mode: WidgetExpandMode::Expandable,
             clock_style: ClockWidgetStyle::Smart,
+            clock_expanded_width: default_clock_expanded_width(),
+            clock_expanded_height: default_clock_expanded_height(),
+            clock_show_capsule_icon: default_clock_show_capsule_icon(),
             clock_world_cities: default_world_cities(),
             clock_default_city: String::new(),
             clock_alarms: Vec::new(),
@@ -1300,6 +1326,18 @@ impl AppConfig {
         self.clock_alarm_volume_percent = self
             .clock_alarm_volume_percent
             .clamp(ALARM_VOLUME_MIN, ALARM_VOLUME_MAX);
+        self.clock_expanded_width = if self.clock_expanded_width.is_finite() {
+            self.clock_expanded_width
+                .clamp(CLOCK_EXPANDED_WIDTH_MIN, CLOCK_EXPANDED_WIDTH_MAX)
+        } else {
+            default_clock_expanded_width()
+        };
+        self.clock_expanded_height = if self.clock_expanded_height.is_finite() {
+            self.clock_expanded_height
+                .clamp(CLOCK_EXPANDED_HEIGHT_MIN, CLOCK_EXPANDED_HEIGHT_MAX)
+        } else {
+            default_clock_expanded_height()
+        };
         self.clock_pomo_focus_min = self.clock_pomo_focus_min.clamp(5, 90);
         self.clock_pomo_short_break_min = self.clock_pomo_short_break_min.clamp(1, 30);
         self.clock_pomo_long_break_min = self.clock_pomo_long_break_min.clamp(5, 60);

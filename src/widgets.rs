@@ -2183,7 +2183,9 @@ pub fn measure_widget_width(
             }
             match cfg.clock_style {
                 ClockWidgetStyle::WorldDual => 118.0,
-                ClockWidgetStyle::Smart | ClockWidgetStyle::Compact => 58.0,
+                ClockWidgetStyle::Smart | ClockWidgetStyle::Compact => {
+                    if cfg.clock_show_capsule_icon { 58.0 } else { 48.0 }
+                }
             }
         }
         WidgetKind::AiQuota => {
@@ -3231,7 +3233,8 @@ impl WidgetRenderer {
                 let p_w = self.measure_text_width(primary, &self.fmt_single_lead, 180.0).ceil();
                 let w = if !dual_sw.is_empty() {
                     let sw_w = self.measure_text_width(dual_sw, &self.fmt_single_lead, 120.0).ceil();
-                    (17.5 + p_w + 8.0 + 11.0 + sw_w + 5.0).clamp(96.0, 240.0)
+                    let (icon_w, left_pad) = if cfg.clock_show_capsule_icon { (17.5, 0.0) } else { (0.0, 4.0) };
+                    (left_pad + icon_w + p_w + 8.0 + 11.0 + sw_w + 5.0).clamp(96.0, 240.0)
                 } else if ck.compact_accent == ClockCompactAccent::Neutral {
                     if secondary.is_empty() {
                         (4.0 + p_w + 5.0).clamp(52.0, 180.0)
@@ -3240,8 +3243,12 @@ impl WidgetRenderer {
                         (4.0 + p_w + 8.0 + s_w + 5.0).clamp(96.0, 250.0)
                     }
                 } else {
-                    let icon_w = if ck.compact_progress.is_some() { 17.5 } else { 13.0 };
-                    (icon_w + p_w + 5.0).clamp(48.0, 180.0)
+                    let (icon_w, left_pad) = if cfg.clock_show_capsule_icon {
+                        (if ck.compact_progress.is_some() { 17.5 } else { 13.0 }, 0.0)
+                    } else {
+                        (0.0, 4.0)
+                    };
+                    (left_pad + icon_w + p_w + 5.0).clamp(48.0, 180.0)
                 };
                 self.compact_w_cache[idx] = (key, w);
                 out[idx] = w;
@@ -3533,7 +3540,7 @@ impl WidgetRenderer {
                     self.draw_calendar_widget(dc, brush, &snap.calendar, slot, is_dark, item_alpha);
                 }
                 WidgetKind::Clock => {
-                    self.draw_clock_widget(dc, brush, &snap.clock, slot, is_dark, item_alpha);
+                    self.draw_clock_widget(dc, brush, &snap.clock, slot, cfg.clock_show_capsule_icon, is_dark, item_alpha);
                 }
                 WidgetKind::AiQuota => {
                     self.draw_ai_quota_widget(dc, brush, cfg, &snap.ai_quota, slot, is_dark, item_alpha);
@@ -8973,6 +8980,7 @@ impl WidgetRenderer {
         brush: &ID2D1SolidColorBrush,
         ck: &ClockSnapshot,
         slot: Rect,
+        show_capsule_icon: bool,
         is_dark: bool,
         alpha: f32,
     ) {
@@ -9021,7 +9029,9 @@ impl WidgetRenderer {
         }
 
         // Active states: Ringing / Timer (+ optional simultaneous Stopwatch) / Stopwatch
-        let text_x = if let Some(prog) = ck.compact_progress {
+        let text_x = if !show_capsule_icon {
+            slot.x + 4.0
+        } else if let Some(prog) = ck.compact_progress {
             let icon_cx = slot.x + 8.5;
             self.draw_battery_ring(dc, brush, icon_cx, cy, 5.8, 1.9, (prog * 100.0).round().clamp(0.0, 100.0) as u8, track, accent);
             slot.x + 17.5

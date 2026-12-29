@@ -2598,6 +2598,7 @@ dependencies = [
  "embed-resource",
  "serde",
  "serde_json",
+ "wacisland-widget-clock",
  "windows 0.58.0",
  "windows-core 0.58.0",
 ]
