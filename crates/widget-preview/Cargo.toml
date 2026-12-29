@@ -1,0 +1,21 @@
+[package]
+name = "wacisland-widget-preview"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Native egui preview host for WacIsland widget crates."
+
+[[bin]]
+name = "WacIslandPreview"
+path = "src/main.rs"
+
+[dependencies]
+chrono = "0.4"
+eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
+egui = "0.31"
+serde_json = "1"
+wacisland-widget-clock = { path = "../../widgets/clock" }
+wacisland-widget-core = { path = "../widget-core" }
+wacisland-widget-counter = { path = "../../widgets/counter" }
+wacisland-widget-sdk = { path = "../widget-sdk" }
+wacisland-widget-system = { path = "../../widgets/system" }

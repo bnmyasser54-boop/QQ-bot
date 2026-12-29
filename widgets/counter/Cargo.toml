@@ -1,0 +1,13 @@
+[package]
+name = "wacisland-widget-counter"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Interactive counter widget used to validate events and icon-less widgets."
+
+[dependencies]
+wacisland-widget-sdk = { path = "../../crates/widget-sdk" }
+
+[dev-dependencies]
+chrono = "0.4"
+serde_json = "1"

@@ -1,0 +1,118 @@
+name: Build
+
+on:
+  push:
+    branches:
+      - main
+      - "arena/**"
+    tags:
+      - "v*"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Windows x64 (MSVC, Release)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust (stable, MSVC)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+          components: rustfmt, clippy
+
+      - name: Cache Cargo build
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting for widget crates
+        shell: pwsh
+        run: |
+          cargo fmt `
+            -p wacisland-widget-sdk `
+            -p wacisland-widget-core `
+            -p wacisland-widget-preview `
+            -p wacisland-widget-cli `
+            -p wacisland-widget-clock `
+            -p wacisland-widget-system `
+            -p wacisland-widget-counter `
+            --check
+
+      - name: Test widget runtime
+        shell: pwsh
+        run: |
+          cargo test --locked `
+            -p wacisland-widget-sdk `
+            -p wacisland-widget-core `
+            -p wacisland-widget-clock `
+            -p wacisland-widget-system `
+            -p wacisland-widget-counter
+
+      - name: Clippy widget runtime
+        shell: pwsh
+        run: |
+          cargo clippy --locked `
+            -p wacisland-widget-sdk `
+            -p wacisland-widget-core `
+            -p wacisland-widget-preview `
+            -p wacisland-widget-cli `
+            -p wacisland-widget-clock `
+            -p wacisland-widget-system `
+            -p wacisland-widget-counter `
+            --all-targets -- -D warnings
+
+      - name: Build release binaries
+        shell: pwsh
+        run: |
+          cargo build --release --locked --workspace 2>&1 | Tee-Object -FilePath build.log
+          $code = $LASTEXITCODE
+          if ($code -ne 0) {
+            $lines = Get-Content build.log
+            $shown = 0
+            for ($i = 0; $i -lt $lines.Count -and $shown -lt 25; $i++) {
+              if ($lines[$i] -match 'error(\[|:)' -and $lines[$i] -notmatch 'could not compile') {
+                $end = [Math]::Min($i + 2, $lines.Count - 1)
+                $ctx = ($lines[$i..$end] -join ' @@ ')
+                Write-Host "::error::$ctx"
+                $shown++
+              }
+            }
+            exit $code
+          }
+
+      - name: Verify and package artifacts
+        shell: pwsh
+        run: |
+          $files = @(
+            "target/release/Wacisland.exe",
+            "target/release/WacIslandPreview.exe",
+            "target/release/wacisland-widget-cli.exe"
+          )
+          foreach ($file in $files) {
+            $item = Get-Item $file
+            Write-Host "Built: $($item.FullName) ($($item.Length) bytes)"
+            if ($item.Length -lt 50KB) { throw "Artifact suspiciously small: $file" }
+          }
+          $stage = "package"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item $files $stage
+          Compress-Archive -Path "$stage/*" -DestinationPath "Wacisland-windows-x64.zip" -Force
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Wacisland-windows-x64-${{ github.run_number }}
+          path: Wacisland-windows-x64.zip
+          if-no-files-found: error
+
+      - name: Publish GitHub Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Wacisland-windows-x64.zip
+          generate_release_notes: true

@@ -1,0 +1,13 @@
+[package]
+name = "wacisland-widget-clock"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Clock widget for WacIsland."
+
+[dependencies]
+chrono = "0.4"
+wacisland-widget-sdk = { path = "../../crates/widget-sdk" }
+
+[dev-dependencies]
+serde_json = "1"

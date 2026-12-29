@@ -1,0 +1,14 @@
+[package]
+name = "wacisland-widget-system"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "System resource widget for WacIsland."
+
+[dependencies]
+chrono = "0.4"
+sysinfo = "0.33"
+wacisland-widget-sdk = { path = "../../crates/widget-sdk" }
+
+[dev-dependencies]
+serde_json = "1"

@@ -1,0 +1,13 @@
+[package]
+name = "wacisland-widget-core"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Host-side widget registry, common settings and persistence for WacIsland."
+
+[dependencies]
+chrono = { version = "0.4", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "1"
+wacisland-widget-sdk = { path = "../widget-sdk" }
